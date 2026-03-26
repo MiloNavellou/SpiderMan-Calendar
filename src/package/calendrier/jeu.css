@@ -1,0 +1,88 @@
+.containerStyle{
+position: 'fixed';
+  top: 0;
+  left: 0;
+  width: '100vw';
+  height: '100vh';
+  z-index:9999 ;
+  display: 'flex';
+  justify-content: center;
+  align-items: center;
+  font-family: 'sans-serif';
+  margin: 0;
+  padding: 0;
+  background-image: url(./img/bg_game.png);
+  background-size: cover;
+    opacity: 1;
+
+}
+
+.bg_perso_game{
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.text_game_container{
+    position: absolute;
+    bottom: 0%;
+    left: 50%;
+    transform: translateX(-50%);
+
+    background: linear-gradient(
+    135deg,
+    rgba(20, 20, 30, 0.6),
+    rgba(10, 10, 20, 0.4)
+  );
+
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+
+  border-radius: 22px;
+
+  border: 1px solid rgba(255, 255, 255, 0.15);
+
+  box-shadow:
+    0 30px 60px rgba(0, 0, 0, 0.5),
+    inset 0 1px 1px rgba(255, 255, 255, 0.15);
+
+  padding-left: 104px;
+  color: white;
+
+
+  width: 100vw;
+  height: 25vh;
+  text-align: left;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  
+}
+
+.text_game_container h1{
+font-family: "Bangers", system-ui;
+font-size: 3em;
+}
+
+.btn_jouer{
+    margin-top: 200px;
+    z-index: 999999999999999999;
+}
+
+.text_game_container p{
+    margin-top: 20px;
+}
+
+.objectif_container{
+    margin-right: 200px;
+}
+
+.objectif_container h2{
+    background-color: black;
+    text-align: center;
+    padding: 10px;
+    border-radius: 10px;
+    margin-top: 10px;
+}

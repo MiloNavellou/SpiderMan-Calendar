@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Spider Swing - Hardcore Edition</title>
+ <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
+ <style>
+ /* --- DESIGN GLOBAL IDENTIQUE --- */
+ body {
+ background-color: #050505;
+ color: white;
+ font-family: 'Russo One', sans-serif;
+ margin: 0;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ height: 100vh;
+ overflow: hidden;
+ user-select: none;
+ 
+ }
+ header {
+ position: absolute; top: 20px; width: 90%; max-width: 1200px;
+ display: flex; justify-content: space-between; align-items: center;
+ z-index: 10; pointer-events: none;
+ }
+ .title-container h1 {
+ font-size: 40px; margin: 0; color: #fff;
+ text-shadow: 0 0 10px rgba(255, 0, 0, 0.8), 3px 3px 0 #b32d2d;
+ font-style: italic; text-transform: uppercase;
+ }
+ .buttons { pointer-events: auto; display: flex; gap: 10px; }
+ .btn {
+ padding: 10px 20px; font-size: 14px; border: none; border-radius: 6px;
+ cursor: pointer; font-family: 'Russo One', sans-serif; text-transform: uppercase;
+ box-shadow: 0 4px 0 rgb(0, 0, 0); transition: transform 0.1s;
+ }
+ .btn:active { transform: translateY(4px); box-shadow: none; }
+ .btn-quit { background: #c0392b; color: white; }
+ .btn-menu { background: #3498db; color: white; }
+
+ #game-wrapper {
+ position: relative; width: 95%; max-width: 1200px; height: 80vh;
+ background: linear-gradient(180deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+ 
+ box-shadow: 0 0 60px rgb(0, 0, 0), inset 0 0 80px rgb(0, 0, 0);
+ overflow: hidden;
+ }
+ canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+ #ui-layer { position: absolute; top: 20px; left: 20px; z-index: 5; pointer-events: none; }
+ .score-pill {
+ background: rgb(0, 0, 0); padding: 10px 20px; border-radius: 50px;
+ border: 2px solid rgba(255,255,255,0.1); font-size: 24px; backdrop-filter: blur(5px);
+ }
+.score-check{
+  margin-left: 12px; display:inline-flex; align-items:center; gap:8px; font-size:14px; color: rgba(255,255,255,0.9);
+}
+.score-check input{ width: 18px; height: 18px; transform: scale(1.0); accent-color: #2ecc71; transition: transform .12s ease, box-shadow .12s ease; }
+.score-check input:checked{ transform: scale(1.08); box-shadow: 0 0 0 6px rgba(46,204,113,0.12); }
+.score-check .score-check-text{ transition: color .12s ease, transform .12s ease; }
+.score-check input:checked + .score-check-text{ color: #2ecc71; transform: translateY(-1px); font-weight:700; }
+ #tutorial {
+ position: absolute; bottom: 15%; width: 100%; text-align: center; font-size: 22px;
+ color: rgba(255,255,255,0.8); pointer-events: none;
+ text-shadow: 0 2px 4px black; transition: opacity 0.5s;
+ }
+ .overlay {
+ position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+ background: rgb(0, 0, 0); backdrop-filter: blur(8px);
+ display: flex; flex-direction: column; justify-content: center; align-items: center;
+ z-index: 20;
+ }
+ .hidden { display: none !important; }
+ .big-title {
+ font-size: 80px; color: white; text-transform: uppercase;
+ text-shadow: 5px 5px 0 #e74c3c; margin-bottom: 30px; font-style: italic;
+ }
+
+/* Compte à rebours avant démarrage */
+.countdown-number {
+  font-size: 120px; color: #cc2e2e; text-shadow: 4px 4px 0 #5a1414;
+}
+ .btn-play {
+ padding: 25px 80px; font-size: 36px;
+ background: linear-gradient(to bottom, #2ecc71, #27ae60);
+ color: white; border: none; border-radius: 60px;
+ cursor: pointer; font-family: 'Russo One', sans-serif;
+ text-transform: uppercase;
+ box-shadow: 0 10px 0 #1e8449; transition: transform 0.1s;
+ }
+ .btn-play:active { transform: translateY(6px); box-shadow: 0 4px 0 #1e8449; }
+
+ #victory-screen {
+  position: fixed; /* prend toute la fenêtre */
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.85); /* noir semi-transparent */
+  backdrop-filter: blur(8px);      /* effet flou type liquid glass */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000000000000000000000000000000000000000000000000; /* au-dessus de tout */
+}
+
+#victory-screen .big-title {
+  font-size: 80px;
+  color: #2ecc71;
+  text-shadow: 5px 5px 0 #27ae60;
+  margin-bottom: 30px;
+}
+
+#victory-screen button {
+  font-size: 36px;
+  padding: 25px 80px;
+  border-radius: 60px;
+  border: none;
+  background: linear-gradient(to bottom, #2ecc71, #27ae60);
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 10px 0 #1e8449;
+  transition: transform 0.1s;
+}
+
+#victory-screen button:active {
+  transform: translateY(6px);
+  box-shadow: 0 4px 0 #1e8449;
+}
+
+.decompte{
+    background-color: rgba(0, 0, 0, 0.216);
+}
+
+ </style>
+</head>
+<body>
+ <header>
+ <div class="title-container"><h1>SPIDER SWING</h1></div>
+ <div class="buttons">
+ <button class="btn btn-menu" onclick="resetGame()">Relancer</button>
+ <!--<button class="btn btn-quit" onclick="location.reload()">Quitter</button>-->
+ </div>
+ </header>
+ <div id="game-wrapper">
+ <canvas id="canvas"></canvas>
+ <div id="ui-layer"><div class="score-pill">SCORE: <span id="scoreDisplay">0</span><label class="score-check"><input id="scoreCheck" type="checkbox" disabled/><span class="score-check-text">100+</span></label></div></div>
+ 
+ <div id="start-screen" class="overlay">
+ <div class="big-title">READY?</div>
+ <button class="btn-play" onclick="startGame()">JOUER</button>
+ </div>
+  <div id="countdown" class="overlay hidden decompte">
+    <div class="big-title countdown-number">3</div>
+    <div id="tutorial">Évites les scies ! <span style="color:#f1c40f">ESPACE</span> ou <span style="color:#f1c40f">CLIC</span> pour te balancer</div>
+  </div>
+ <div id="game-over-screen" class="overlay hidden">
+ <div class="big-title" style="color:#e74c3c">GAME OVER</div>
+ <div style="font-size: 30px; margin-bottom: 40px;">Score: <span id="finalScore">0</span></div>
+ <button class="btn-play" onclick="startGame()">REJOUER</button>
+ </div>
+ </div>
+ <div id="victory-screen" class="overlay hidden">
+  <div class="big-title" style="color:#2ecc71">VICTOIRE !</div>
+  <div style="font-size: 30px; margin-bottom: 40px;">
+    Score: <span id="victoryScore">0</span>
+  </div>
+  <button class="btn-play" onclick="resetGame()">REJOUER</button>
+</div>
+</div>
+
+ <script>
+ const canvas = document.getElementById('canvas');
+ const ctx = canvas.getContext('2d');
+ const startScreen = document.getElementById('start-screen');
+ const gameOverScreen = document.getElementById('game-over-screen');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const scoreCheck = document.getElementById('scoreCheck');
+ const tutorial = document.getElementById('tutorial');
+
+// Countdown elements
+const countdown = document.getElementById('countdown');
+const countdownDisplay = countdown ? countdown.querySelector('.countdown-number') : null;
+let countdownInterval = null;
+
+ const victoryScreen = document.getElementById('victory-screen');
+const victoryScore = document.getElementById('victoryScore');
+
+ let W, H;
+ let isPlaying = false;
+ let inputActive = false;
+ let animationId;
+ 
+ // --- REGLAGES PHYSIQUE (Légèrement ajustés pour la difficulté) ---
+ const GRAVITY = 0.2;
+ const FRICTION = 0.995; // Un peu moins de friction pour garder l'élan sur les longues distances
+ const SWING_FORCE = 1.7;
+ const MAX_SPEED = 15; // Vitesse max légèrement augmentée
+
+ let hero = { x: 0, y: 0, vx: 0, vy: 0, radius: 15 }; // Ajout d'un rayon pour les collisions
+ let camera = { x: 0 };
+ let buildings = [];
+ let obstacles = []; // NOUVEAU : Tableau des obstacles
+ let particles = [];
+ let trail = [];
+ let score = 0;
+
+ function resize() {
+ W = canvas.width = canvas.parentElement.clientWidth;
+ H = canvas.height = canvas.parentElement.clientHeight;
+ if(!isPlaying) draw();
+ }
+ window.addEventListener('resize', resize);
+
+ function resetGame() {
+    startScreen.classList.remove('hidden');
+    gameOverScreen.classList.add('hidden');
+  if (victoryScreen) victoryScreen.classList.add('hidden');
+  if (victoryScore) victoryScore.innerText = "0";
+  // reset checkbox
+  if (scoreCheck) scoreCheck.checked = false;
+  // cleanup countdown if running
+  if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+  if (countdown) countdown.classList.add('hidden');
+    tutorial.style.opacity = 1;
+    isPlaying = false;
+    cancelAnimationFrame(animationId);
+
+    hero = { x: 100, y: H * 0.4, vx: 5, vy: -5, radius: 15 };
+    camera.x = 0;
+    score = 0;
+    scoreDisplay.innerText = "0";
+ 
+    buildings = [];
+    obstacles = []; // Reset obstacles
+    let cx = 200;
+    for(let i=0; i<5; i++) { // Moins d'immeubles au départ pour gérer les grands espaces
+        addBuilding(cx);
+        // DISTANCE AUGMENTÉE AU DÉPART (350-600px)
+        cx += 350 + Math.random() * 250; 
+    }
+ 
+    resize();
+    loop();
+ }
+
+function startGame() {
+  // Prepare the game state
+  resetGame();
+  startScreen.classList.add('hidden');
+  gameOverScreen.classList.add('hidden');
+
+  // If countdown elements aren't available, start immediately
+  if (!countdown || !countdownDisplay) {
+    isPlaying = true; hero.vx = 10; hero.vy = -4; return;
+  }
+
+  // Start 3-second countdown
+  let count = 3;
+  countdownDisplay.innerText = count;
+  countdown.classList.remove('hidden');
+  if (countdownInterval) clearInterval(countdownInterval);
+  countdownInterval = setInterval(() => {
+    count -= 1;
+    if (count <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+      countdown.classList.add('hidden');
+      isPlaying = true; hero.vx = 10; hero.vy = -4;
+    } else {
+      countdownDisplay.innerText = count;
+    }
+  }, 1000);
+}
+
+ function addBuilding(x) {
+ let h = H * 0.3 + Math.random() * (H * 0.4);
+ let y = (H * 0.1) + Math.random() * (H * 0.3); // Points d'accroche un peu plus hauts
+ 
+ buildings.push({
+ x: x, y: y, w: 70 + Math.random() * 80, h: H - y,
+ color: Math.random() > 0.5 ? '#2c3e50' : '#34495e',
+ windows: generateWindows(x, y, 70, H-y)
+ });
+ }
+ 
+ // NOUVEAU : Fonction pour ajouter des obstacles
+ function addObstacle(x, y) {
+ obstacles.push({
+ x: x, y: y, radius: 22, // Taille de la scie
+ rotation: Math.random() * Math.PI
+ });
+ }
+
+ function generateWindows(bx, by, bw, bh) {
+ let wins = [];
+ for(let py = by + 25; py < H; py += 45) {
+ for(let px = bx + 12; px < bx + bw - 12; px += 22) {
+ if(Math.random() > 0.3) wins.push({x: px, y: py});
+ }
+ }
+ return wins;
+ }
+
+ function setInput(active) {
+ if(!isPlaying && active) return;
+ inputActive = active;
+ if(active) tutorial.style.opacity = 0;
+ }
+ window.addEventListener('mousedown', () => setInput(true));
+ window.addEventListener('mouseup', () => setInput(false));
+ window.addEventListener('touchstart', (e) => { e.preventDefault(); setInput(true); }, {passive:false});
+ window.addEventListener('touchend', (e) => { e.preventDefault(); setInput(false); }, {passive:false});
+ window.addEventListener('keydown', (e) => { if(e.code === "Space") setInput(true); });
+ window.addEventListener('keyup', (e) => { if(e.code === "Space") setInput(false); });
+
+ function update() {
+ if(!isPlaying) {
+ camera.x += 2;
+ if(camera.x > buildings[2].x) generateProcedural();
+    score = Math.floor(hero.x / 100);
+    scoreDisplay.innerText = score;
+    // Cocher la checkbox quand on arrive à 100
+    if (scoreCheck) scoreCheck.checked = score >= 100;
+ return;
+ }
+
+ hero.vy += GRAVITY;
+ hero.vx *= FRICTION;
+ hero.vy *= FRICTION;
+
+ // --- DETECTION COLLISION OBSTACLES ---
+ for(let obs of obstacles) {
+ // Distance entre le centre du héros et le centre de l'obstacle
+ let dist = Math.hypot(hero.x - obs.x, hero.y - obs.y);
+ // Si distance < somme des rayons, il y a contact
+ if(dist < hero.radius + obs.radius - 5) { // -5 pour une hitbox un peu gentille
+ gameOver();
+ return; // Arrête l'update ici
+ }
+ obs.rotation += 0.1; // Faire tourner les scies
+ }
+
+ let target = null;
+ let minDist = Infinity;
+ buildings.forEach(b => {
+ // Augmentation de la portée de détection pour les grands sauts (800px)
+ if(b.x > hero.x - 50 && b.x < hero.x + 800) {
+ let d = Math.hypot(b.x - hero.x, b.y - hero.y);
+ if(d < 800 && d < minDist) { minDist = d; target = b; }
+ }
+ });
+
+ if(inputActive && target) {
+ let dx = target.x - hero.x;
+ let dy = target.y - hero.y;
+ let dist = Math.sqrt(dx*dx + dy*dy);
+ hero.vx += (dx / dist) * SWING_FORCE; 
+ hero.vy += (dy / dist) * SWING_FORCE;
+ let idealDist = 140; // Distance idéale un peu plus longue
+ if(dist > idealDist) { 
+ hero.vx += (dx / dist) * (dist * 0.005);
+ hero.vy += (dy / dist) * (dist * 0.005);
+ }
+ if(Math.random() > 0.6) particles.push({x: target.x, y: target.y, vx: (Math.random()-0.5)*6, vy: (Math.random()-0.5)*6, life: 1});
+ }
+
+ let currentSpeed = Math.hypot(hero.vx, hero.vy);
+ if(currentSpeed > MAX_SPEED) {
+ let ratio = MAX_SPEED / currentSpeed;
+ hero.vx *= ratio; hero.vy *= ratio;
+ }
+
+ hero.x += hero.vx;
+ hero.y += hero.vy;
+
+ let targetCam = hero.x - W * 0.3;
+ camera.x += (targetCam - camera.x) * 0.1;
+
+ generateProcedural();
+
+  score = Math.floor(hero.x / 100);
+  scoreDisplay.innerText = score;
+  if (scoreCheck) scoreCheck.checked = score >= 100;
+  /*// Condition de victoire pendant la partie
+  if (score >= 300) {
+    isPlaying = false;
+    victoryScore.innerText = score;
+    victoryScreen.classList.remove('hidden');
+    cancelAnimationFrame(animationId);
+    return;
+  }*/
+
+ trail.push({x: hero.x, y: hero.y});
+ if(trail.length > 25) trail.shift();
+
+ if(hero.y > H + 200) gameOver();
+ }
+
+ function generateProcedural() {
+ let lastB = buildings[buildings.length-1];
+ // Générer plus loin en avance à cause de la vitesse et des distances
+ if(lastB.x < camera.x + W + 500) {
+ let gap = 350 + Math.random() * 400; // DISTANCE PROCÉDURALE AUGMENTÉE (350-750px)
+ let newX = lastB.x + lastB.w + gap;
+ 
+ // AJOUT D'OBSTACLE DANS LE VIDE
+ if(Math.random() > 0.2) { // 70% de chance d'avoir un obstacle
+ // Positionner l'obstacle au milieu du vide, à une hauteur variable
+ let obsX = lastB.x + lastB.w + gap/2 + (Math.random()-0.5)*100;
+ let obsY = H * 0.3 + Math.random() * (H * 0.4);
+ addObstacle(obsX, obsY);
+ }
+
+ addBuilding(newX);
+ }
+ if(buildings[0].x < camera.x - 500) buildings.shift();
+ // Nettoyer les vieux obstacles
+ if(obstacles.length > 0 && obstacles[0].x < camera.x - 200) obstacles.shift();
+ }
+
+ function gameOver() {
+ isPlaying = false;
+ document.getElementById('finalScore').innerText = score;
+ gameOverScreen.classList.remove('hidden');
+ }
+
+ function draw() {
+ ctx.clearRect(0, 0, W, H);
+ ctx.save();
+ ctx.translate(-camera.x, 0);
+
+ // 1. Immeubles
+ buildings.forEach(b => {
+ ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(b.x + 15, b.y + 15, b.w, b.h + 800);
+ let grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+ grad.addColorStop(0, b.color); grad.addColorStop(1, '#000');
+ ctx.fillStyle = grad; ctx.fillRect(b.x, b.y, b.w, b.h + 800);
+ ctx.fillStyle = '#e74c3c'; ctx.fillRect(b.x, b.y, b.w, 6);
+ ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, Math.PI*2); ctx.fill();
+ ctx.fillStyle = '#f1c40f'; ctx.shadowColor = '#f1c40f'; ctx.shadowBlur = 10;
+ b.windows.forEach(w => { if(w.x > camera.x - 50 && w.x < camera.x + W + 50) ctx.fillRect(w.x, w.y, 10, 15); });
+ ctx.shadowBlur = 0;
+ });
+
+ // 2. OBSTACLES (Scies)
+ obstacles.forEach(obs => {
+ ctx.save();
+ ctx.translate(obs.x, obs.y);
+ ctx.rotate(obs.rotation);
+ ctx.fillStyle = '#c0392b'; // Rouge foncé menaçant
+ ctx.beginPath();
+ // Dessin d'une forme dentelée simple
+ for(let i=0; i<8; i++) {
+ ctx.rotate(Math.PI/4);
+ ctx.moveTo(0, -obs.radius);
+ ctx.lineTo(8, -obs.radius-8);
+ ctx.lineTo(-8, -obs.radius-8);
+ ctx.fill();
+ }
+ ctx.beginPath(); ctx.arc(0,0, obs.radius-5, 0, Math.PI*2); ctx.fill(); // Centre
+ ctx.fillStyle = '#7f8c8d'; ctx.beginPath(); ctx.arc(0,0, 5, 0, Math.PI*2); ctx.fill(); // Axe
+ ctx.restore();
+ });
+
+ // 3. Traînée
+ if(trail.length > 1) {
+ ctx.beginPath(); ctx.moveTo(trail[0].x, trail[0].y);
+ for(let t of trail) ctx.lineTo(t.x, t.y);
+ ctx.strokeStyle = 'rgba(231, 76, 60, 0.6)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+ }
+
+ // 4. Fil et Viseur (Portée augmentée à 800)
+ let nearest = null; let minDist = Infinity;
+ buildings.forEach(b => {
+ if(b.x > hero.x - 50 && b.x < hero.x + 800) {
+ let d = Math.hypot(b.x - hero.x, b.y - hero.y);
+ if(d < 800 && d < minDist) { minDist = d; nearest = b; }
+ }
+ });
+ if(nearest && isPlaying) {
+ if(inputActive) {
+ ctx.beginPath(); ctx.moveTo(hero.x, hero.y); ctx.lineTo(nearest.x, nearest.y);
+ ctx.strokeStyle = 'white'; ctx.lineWidth = 4; ctx.stroke();
+ } else {
+ ctx.beginPath(); ctx.moveTo(hero.x, hero.y); ctx.lineTo(nearest.x, nearest.y);
+ ctx.setLineDash([8, 12]); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+ ctx.setLineDash([]); ctx.strokeStyle = 'white'; ctx.lineWidth = 3;
+ ctx.beginPath(); ctx.arc(nearest.x, nearest.y, 18, 0, Math.PI*2); ctx.stroke();
+ }
+ }
+
+ // 5. Héros
+ ctx.save(); ctx.translate(hero.x, hero.y);
+ let angle = Math.atan2(hero.vy, hero.vx) + Math.PI/2;
+ if(!isPlaying) angle = 0; ctx.rotate(angle);
+ ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.ellipse(0, 0, 12, 22, 0, 0, Math.PI*2); ctx.fill();
+ ctx.beginPath(); ctx.arc(0, -20, 12, 0, Math.PI*2); ctx.fill();
+ ctx.fillStyle = '#2980b9'; ctx.beginPath(); ctx.rect(-10, 6, 20, 12); ctx.fill();
+ ctx.fillStyle = 'white'; ctx.beginPath(); 
+ ctx.ellipse(-5, -20, 4, 6, -0.3, 0, Math.PI*2); ctx.ellipse(5, -20, 4, 6, 0.3, 0, Math.PI*2); ctx.fill();
+ ctx.restore();
+
+ // 6. Particules
+ ctx.fillStyle = 'white';
+ for(let i=particles.length-1; i>=0; i--) {
+ let p = particles[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.04;
+ ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill();
+ if(p.life <= 0) particles.splice(i, 1);
+ }
+ ctx.globalAlpha = 1;
+ ctx.restore();
+ }
+
+ function loop() { update(); draw(); animationId = requestAnimationFrame(loop); }
+ resetGame();
+ </script>
+</body>
+</html>
